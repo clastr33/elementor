@@ -25,6 +25,12 @@ if [ ! -s /var/www/html/wp-config.php ] && [ -s /var/www/html/wp-config-sample.p
   echo "Created wp-config.php from wp-config-sample.php (table_prefix=$WP_TABLE_PREFIX)"
 fi
 
+# Plugin/theme installs: avoid "FTP credentials" prompt (use direct writes; must be before wp-settings.php)
+if [ -s /var/www/html/wp-config.php ] && ! grep -qF "FS_METHOD" /var/www/html/wp-config.php; then
+  sed -i "/wp-settings\\.php/i define('FS_METHOD', 'direct');" /var/www/html/wp-config.php
+  chown www:www /var/www/html/wp-config.php 2>/dev/null || true
+fi
+
 if [ -d /var/www/html ]; then
   find /var/www/html -type d -exec chmod 755 {} \; 2>/dev/null || true
   find /var/www/html -type f -exec chmod 644 {} \; 2>/dev/null || true
@@ -32,6 +38,7 @@ if [ -d /var/www/html ]; then
   find /var/www/html/wp-content -type f ! -path '*wp-content/cache*' -exec chmod 664 {} \; 2>/dev/null || true
   chmod 755 /var/www/html
   chmod 644 /var/www/html/index.php 2>/dev/null || true
+  chown -R www:www /var/www/html/wp-content 2>/dev/null || true
 fi
 
 CACHE_ROOT="/var/www/html/wp-content/cache"

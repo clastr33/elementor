@@ -56,3 +56,24 @@ docker compose down -v           # also drop DB + wp_data (destructive)
 ### After switching URL to elementor.test
 
 If the site was first opened at `localhost:8080`, update WordPress **Settings → General** (or `wp_options`: `siteurl`, `home`) to **https://elementor.test**.
+
+
+
+On install from local any plugin:
+>> From local: To perform the requested action, WordPress needs to access your web server. Please enter your FTP credentials to proceed. If you do not remember your credentials, you should contact your web host.
+
+### “FTP credentials” / filesystem errors when installing plugins
+
+The container entrypoint adds **`define('FS_METHOD', 'direct');`** to `wp-config.php` (before `wp-settings.php`) and fixes **`wp-content`** ownership so WordPress can write without FTP.
+
+After pulling those changes, rebuild and restart the app image:
+
+```bash
+docker compose build app && docker compose up -d
+```
+
+**Without rebuilding**, add this line yourself in `wp-config.php` **above** `require_once ... wp-settings.php`:
+
+```php
+define('FS_METHOD', 'direct');
+```
