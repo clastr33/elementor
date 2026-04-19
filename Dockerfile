@@ -11,7 +11,10 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     && docker-php-ext-install -j$(nproc) gd \
     && apt-get clean && rm -rf /var/lib/apt/lists/*
 
-RUN docker-php-ext-install mysqli
+# mysqli (MySQL); zip — required by WordPress for plugin/theme ZIP uploads & updates
+RUN apt-get update && apt-get install -y --no-install-recommends libzip-dev \
+    && docker-php-ext-install -j$(nproc) mysqli zip \
+    && apt-get clean && rm -rf /var/lib/apt/lists/*
 
 RUN groupadd -g 1000 www && useradd -u 1000 -g www -m -s /bin/bash www
 
