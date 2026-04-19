@@ -1,1 +1,7 @@
 .env
+wp-config.php
+
+# Local SSL keys (mkcert/openssl)
+ssl/*.pem
+ssl/*.key
+ssl/*.crt
