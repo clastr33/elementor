@@ -162,7 +162,27 @@ WHERE meta_key = '_elementor_page_settings'
 ### What set in HeidiSQL to connect?
 >> localhost - 3306 - wordpress - wordpress - wordpress
 
-
 ---
 ### Edit styles
 Place content on desktop on pages in the center and set this central block not wider than 1200px
+>> AS: made manually in header.php using style=""
+
+---
+### Change in DB the `library.elementor.com` links inside pages
+
+Those URLs usually come from imported Elementor templates (demo content). They are stored in page/template content in the database (not in theme files).
+
+- **Recommended**: edit the page/template in **Elementor** and replace the link targets.
+- **To find where they are stored** (in DB):
+
+```sql
+SELECT ID, post_title, post_type
+FROM wp_posts
+WHERE post_content LIKE '%library.elementor.com%';
+
+SELECT post_id, meta_key
+FROM wp_postmeta
+WHERE meta_value LIKE '%library.elementor.com%';
+```
+
+Avoid blind SQL `REPLACE()` on `wp_postmeta.meta_value` because Elementor stores some values as serialized/structured data; a wrong replace can corrupt the value. If you want a scripted bulk replace, do it via WordPress/PHP so serialization is handled safely.
