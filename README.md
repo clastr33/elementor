@@ -128,3 +128,34 @@ docker compose exec -T app php < docker/clean-elementor-db.php
 This removes Elementor **custom post types** (e.g. `elementor_library`), **taxonomies**, all **`_elementor…` and `elementor…` post meta** (pages and posts will no longer have Elementor layout data), **options**, **transients**, and related **user/term** meta. It is **destructive** to any design you had in the editor; use a database backup if you might need to undo it.
 
 Optional: `rm -rf wordpress/wp-content/uploads/elementor` to clear generated CSS and similar files. Then install Elementor again from **Plugins → Add New**.
+
+
+---
+### Change data in DB
+On the main page "Oublé © 2024 All Rights Reserved." How to change date to 2026 changing files or DB?
+
+docker exec wpelementor-db-1 mysql -uwordpress -pwordpress wordpress -e "
+   SELECT 'posts' AS src, ID, post_title
+   FROM wp_posts
+   WHERE post_content LIKE '%All Rights Reserved%';
+
+   SELECT 'postmeta' AS src, post_id, meta_key
+   FROM wp_postmeta
+   WHERE meta_value LIKE '%All Rights Reserved%';
+
+   SELECT 'options' AS src, option_id, option_name
+   FROM wp_options
+   WHERE option_value LIKE '%All Rights Reserved%';
+"
+
+UPDATE wp_postmeta
+SET meta_value = REPLACE(meta_value, '2024 All Rights Reserved.', '2026 All Rights Reserved.')
+WHERE meta_key = '_elementor_page_settings'
+  AND meta_value LIKE '%hello_footer_copyright_text%'
+  AND meta_value LIKE '%2024 All Rights Reserved.%';
+
+---
+### What set in HeidiSQL to connect?
+>> localhost - 3306 - wordpress - wordpress - wordpress
+
+
