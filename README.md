@@ -82,6 +82,10 @@ define('FS_METHOD', 'direct');
 ```
 
 ---
+### Change access to files
+   sudo chown -R "$(whoami):$(whoami)" /home/as/wpElementor/wordpress/
+
+---
 ### Elementor styles missing after reinstall / plugin update
 
 Elementor saves generated CSS under `wordpress/wp-content/uploads/elementor/css/` (for example `post-33.css`). After reinstalling the plugin, those files can be gone while the page still links to them, so layouts look unstyled.
@@ -159,3 +163,6 @@ WHERE meta_key = '_elementor_page_settings'
 >> localhost - 3306 - wordpress - wordpress - wordpress
 
 
+---
+### Edit styles
+Place content on desktop on pages in the center and set this central block not wider than 1200px

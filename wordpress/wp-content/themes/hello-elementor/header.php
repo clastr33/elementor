@@ -22,7 +22,7 @@ $skip_link_url = apply_filters( 'hello_elementor_skip_link_url', '#content' );
 	<link rel="profile" href="https://gmpg.org/xfn/11">
 	<?php wp_head(); ?>
 </head>
-<body <?php body_class(); ?>>
+<body style="max-width: 1200px; margin: 0 auto;" <?php body_class(); ?>>
 
 <?php wp_body_open(); ?>
 
