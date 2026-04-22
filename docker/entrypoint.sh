@@ -1,7 +1,7 @@
 #!/bin/sh
 set -e
 
-# First run: copy WordPress into the named volume when it is empty
+# First run: copy WordPress into web root when it is empty (named volume or bind mount)
 if [ ! -f /var/www/html/wp-includes/version.php ]; then
   echo "Populating /var/www/html from /usr/src/wordpress ..."
   tar cf - --one-file-system -C /usr/src/wordpress . | tar xf - -C /var/www/html

@@ -1,6 +1,10 @@
 .env
 wp-config.php
 
+# WordPress bind mount (populated by container; keep directory in git via .gitkeep)
+wordpress/*
+!wordpress/.gitkeep
+
 # Local SSL keys (mkcert/openssl)
 ssl/*.pem
 ssl/*.key

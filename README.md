@@ -2,8 +2,7 @@
 
 Same pattern as `z:\home\as\cogitastest` → **PHP 8.3 Apache**, **MySQL 8.0**, **HTTP → HTTPS redirect**, **`./ssl` for mkcert or self-signed**.
 
-
-
+---
 ## Run (WSL2 / Docker)
 
 1. **Hosts** — add (Windows: `C:\Windows\System32\drivers\etc\hosts`; WSL: `/etc/hosts`):
@@ -21,12 +20,14 @@ Same pattern as `z:\home\as\cogitastest` → **PHP 8.3 Apache**, **MySQL 8.0**, 
      `powershell -NoProfile -ExecutionPolicy Bypass -File .\ssl\create-cert.ps1`
    - **Or** self-signed / WSL: see `ssl/README.md`
 
-3. **Start:**
+3. **Start** — from the **WSL** project directory (e.g. `cd /home/as/wpElementor`), run:
 
    ```bash
    docker compose build
    docker compose up -d
    ```
+
+   WordPress lives in **`./wordpress`** on disk. Running Compose only from `Z:\...` in PowerShell can bind a different view than your WSL checkout, so the folder may look empty in the IDE until you use the Linux path above (or recreate the stack after `cd` there).
 
 4. Open **https://elementor.test**
 
@@ -34,15 +35,20 @@ Ports **80** (redirect) and **443** (HTTPS) are published. The previous **`http:
 
 If another local site (e.g. **cogitas.test**) already uses **80/443**, stop that stack first or change the `ports:` mapping in `docker-compose.yml`.
 
+---
 ### Files
 
 | Item | Purpose |
 |------|---------|
-| `docker-compose.yml` | `app` (build) + `db`; volumes `db_data`, `wp_data` |
-| `Dockerfile` | Apache + SSL vhosts for `elementor.test`, WordPress core seeded on first empty volume |
+| `docker-compose.yml` | `app` (build) + `db`; volume `db_data`; `./wordpress` → `/var/www/html` |
+| `wordpress/` | WordPress install on disk (bind-mounted to the container; contents gitignored except `.gitkeep`). Core is copied on first start if the folder is empty. |
+| `Dockerfile` | Apache + SSL vhosts for `elementor.test`; WordPress tarball in image seeds empty web root |
 | `.env` | DB credentials (`MYSQL_*`), optional `WORDPRESS_TABLE_PREFIX` |
 | `ssl/cert.pem`, `ssl/key.pem` | Mounted read-only; created by scripts above (gitignored) |
 
+If you previously used the **`wp_data` Docker volume**, copy your site into `./wordpress` (or export from the old volume) before switching; otherwise this layout starts fresh.
+
+---
 ### Useful commands
 
 ```bash
@@ -50,18 +56,15 @@ docker compose logs -f app
 docker compose stop
 docker compose start
 docker compose down              # volumes kept
-docker compose down -v           # also drop DB + wp_data (destructive)
+docker compose down -v           # also drop DB volume (destructive); ./wordpress files stay on disk
 ```
 
+---
 ### After switching URL to elementor.test
 
 If the site was first opened at `localhost:8080`, update WordPress **Settings → General** (or `wp_options`: `siteurl`, `home`) to **https://elementor.test**.
 
-
-
-On install from local any plugin:
->> From local: To perform the requested action, WordPress needs to access your web server. Please enter your FTP credentials to proceed. If you do not remember your credentials, you should contact your web host.
-
+---
 ### “FTP credentials” / filesystem errors when installing plugins
 
 The container entrypoint adds **`define('FS_METHOD', 'direct');`** to `wp-config.php` (before `wp-settings.php`) and fixes **`wp-content`** ownership so WordPress can write without FTP.
@@ -77,3 +80,51 @@ docker compose build app && docker compose up -d
 ```php
 define('FS_METHOD', 'direct');
 ```
+
+---
+### Elementor styles missing after reinstall / plugin update
+
+Elementor saves generated CSS under `wordpress/wp-content/uploads/elementor/css/` (for example `post-33.css`). After reinstalling the plugin, those files can be gone while the page still links to them, so layouts look unstyled.
+
+1. **Preferred:** WP Admin → **Elementor → Tools → Regenerate CSS & Data**, then reload the front page (hard refresh: Ctrl+F5).
+
+2. **From the project directory (WSL):** clear Elementor’s file cache, then reload the site:
+
+   ```bash
+   docker compose exec -T app php < docker/regenerate-elementor-css.php
+   ```
+
+3. **Temporary workaround:** **Elementor → Settings → Advanced → CSS Print Method** → switch to **Internal Embedding** so styles load inline until files regenerate.
+
+4. Confirm **Settings → General** uses **https://elementor.test** for WordPress Address and Site Address (mixed HTTP/HTTPS breaks asset URLs).
+
+---
+### Media Library shows no thumbnails / broken images
+
+WordPress stores **attachment rows** in the database and the **files** under `wordpress/wp-content/uploads/` (by year/month). If you imported the database but not the `uploads` folder, or switched from an old Docker volume without copying files, the library lists items but **the files are missing**—thumbnails fail and the grid can look empty.
+
+**Check for missing files** (from the project directory in WSL):
+
+```bash
+docker compose exec -T app php < docker/check-media-on-disk.php
+```
+
+**Fix:** Restore the matching **`uploads`** tree from your backup (or copy `wp-content/uploads/` from the environment where those media were created). After files exist on disk, reload **Media → Library**; new uploads should land under `wordpress/wp-content/uploads/` with ownership **`www:www`** (the entrypoint fixes `wp-content` on container start—if uploads still fail, run `docker compose restart app` after adding files).
+
+If an older Docker **`wp_data`** volume still exists with your site, you can copy media out of it into `./wordpress/wp-content/uploads/` (same paths under `uploads/`). Use `docker volume ls` to find volume names, then a temporary container with `-v OLD_VOLUME:/mnt` and copy `/mnt/wp-content/uploads/` into your project.
+
+
+---
+### Reset Elementor in the database (clean reinstall)
+
+After **deleting the Elementor plugin files**, remove leftover database rows so you can install again without old options, the template library, or builder metadata.
+
+From the project directory (WSL), with containers running:
+
+```bash
+docker compose exec -T app php < docker/clean-elementor-db.php
+```
+
+This removes Elementor **custom post types** (e.g. `elementor_library`), **taxonomies**, all **`_elementor…` and `elementor…` post meta** (pages and posts will no longer have Elementor layout data), **options**, **transients**, and related **user/term** meta. It is **destructive** to any design you had in the editor; use a database backup if you might need to undo it.
+
+Optional: `rm -rf wordpress/wp-content/uploads/elementor` to clear generated CSS and similar files. Then install Elementor again from **Plugins → Add New**.
