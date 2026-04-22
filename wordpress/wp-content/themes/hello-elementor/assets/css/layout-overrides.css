@@ -1,0 +1,28 @@
+.page-header .entry-title,
+.site-footer .footer-inner,
+.site-footer:not(.dynamic-footer),
+.site-header .header-inner,
+.site-header:not(.dynamic-header),
+body:not([class*="elementor-page-"]) .site-main {
+  max-width: 1200px;
+}
+
+/* Elementor pages: keep boxed containers centered and capped */
+.elementor-section.elementor-section-boxed > .elementor-container,
+.e-con.e-con-boxed > .e-con-inner {
+  max-width: 1200px;
+  margin-left: auto;
+  margin-right: auto;
+}
+
+/* Add a little horizontal padding so content doesn't touch edges */
+.page-header .entry-title,
+.site-footer .footer-inner,
+.site-header .header-inner,
+body:not([class*="elementor-page-"]) .site-main,
+.elementor-section.elementor-section-boxed > .elementor-container,
+.e-con.e-con-boxed > .e-con-inner {
+  padding-left: 16px;
+  padding-right: 16px;
+}
+
